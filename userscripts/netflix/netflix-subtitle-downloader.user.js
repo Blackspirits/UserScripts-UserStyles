@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Netflix Subtitle Downloader
 // @namespace    blackspirits.github.io/
-// @version      1.2.0
+// @version      1.2.1
 // @description  Download Netflix subtitles as SRT, WebVTT or TTML: default languages, season and series batches with resume, and a warning when Netflix changes.
 // @description:pt-PT Descarrega legendas da Netflix em SRT, WebVTT ou TTML: idiomas predefinidos, lotes por temporada ou série com retoma e aviso quando a Netflix muda.
 // @description:fr Télécharge les sous-titres Netflix en SRT, WebVTT ou TTML : langues par défaut, lots par saison ou série avec reprise, et alerte quand Netflix change.
@@ -17,7 +17,7 @@
 // @description:uk Завантажує субтитри Netflix у SRT, WebVTT або TTML: типові мови, пакетне завантаження сезону чи серіалу з продовженням і попередження, коли Netflix щось змінює.
 // @author       BlackSpirits
 // @license      MIT
-// @icon         https://www.netflix.com/favicon.ico
+// @icon         https://www.google.com/s2/favicons?sz=64&domain=netflix.com
 // @homepageURL  https://github.com/BlackSpirits/UserScripts-UserStyles
 // @supportURL   https://github.com/BlackSpirits/UserScripts-UserStyles/issues
 // @downloadURL  https://raw.githubusercontent.com/BlackSpirits/UserScripts-UserStyles/main/userscripts/netflix/netflix-subtitle-downloader.user.js
@@ -57,7 +57,7 @@ SOFTWARE.
 
 (function () {
   'use strict';
-  const VERSION = '1.2.0';
+  const VERSION = '1.2.1';
 
   // Netflix: every track list comes in the manifest the player parses itself; addresses that are
   // missing arrive when the player is asked to show that track.
@@ -66,7 +66,7 @@ SOFTWARE.
     storage: 'bs.netflix.subtitles.v1', flag: '__bsNetflixDownloader', host: 'bs-netflix-subtitles',
     native: '.vtt / .ttml',
     languages: { pt: 'pt-pt' },
-    furigana: true,
+    furigana: true, webvtt: true,
     connect: connectNetflix
   };
   const PROFILES = [['webvtt-lssdh-ios8', 'vtt'], ['imsc1.1', 'ttml'], ['dfxp-ls-sdh', 'ttml'], ['simplesdh', 'ttml']];
@@ -892,6 +892,17 @@ SOFTWARE.
     return reasons;
   }
 
+  // A complete WebVTT file from cues that came in another format.
+  function writeVtt(doc) {
+    const cues = doc.cues.map(cue => ({ ...cue,
+      // A blank line would end the cue.
+      text: cue.text.replace(/\n(?:[ \t]*\n)+/g, '\n'),
+      // "line" places the top of the text: near the bottom it would push it off the screen,
+      // and the bottom is where players draw it anyway.
+      settings: parseFloat(/^line:([\d.]+)%$/.exec(cue.settings)?.[1]) > 66 ? '' : cue.settings }));
+    return toVtt({ cues, styles: doc.styles, regions: [] });
+  }
+
   function convert(text, format, output, Parser = globalThis.DOMParser, language = '', colorMode = 'all', furigana) {
     const original = { extension: format, content: text };
     let doc;
@@ -903,14 +914,16 @@ SOFTWARE.
       }
       doc = parseVtt(text);
       if (!doc.cues.length) throw new Error('formatError');
-      if (output === 'native') return [original];
+      if (output === 'native' || output === 'vtt') return [original];
       // One complete file per track, whose cue times are already presentation times.
       // X-TIMESTAMP-MAP only matters for segmented HLS, so it is ignored here.
     } else if (format === 'ttml') {
       const { root, param } = parseTtml(text, Parser);
       if (output === 'native') return [original];
-      doc = ttmlCues(root, param, furigana);
+      // In WebVTT the readings always go in brackets, as in the files Netflix writes.
+      doc = ttmlCues(root, param, output === 'vtt' || furigana);
       if (!doc.cues.length) throw new Error('formatError');
+      if (output === 'vtt') return [{ extension: 'vtt', content: writeVtt(doc) }];
     } else if (format === 'ass' && typeof assCues === 'function') {
       doc = assCues(text);
       if (output === 'native') return [original];
@@ -973,7 +986,8 @@ SOFTWARE.
     if (typeof stored.naming === 'string' && stored.tag === undefined) { stored.epTitle = stored.naming.startsWith('episode'); stored.tag = stored.naming.includes('service') ? 'full' : 'none'; }
     delete stored.naming;
     const prefs = { ...defaults, ...stored };
-    for (const [key, allowed] of Object.entries({ locale: ['auto', ...LOCALES], output: ['srt','native','both'], epTitle: [true,false], tag: ['none','full','short'], delay: ['0','2','5','10'], colors: ['nonwhite','all','none'], furigana: [true,false], review: [true,false] })) {
+    const outputs = ['srt', ...(SERVICE.webvtt ? ['vtt'] : []), 'native', 'both'];
+    for (const [key, allowed] of Object.entries({ locale: ['auto', ...LOCALES], output: outputs, epTitle: [true,false], tag: ['none','full','short'], delay: ['0','2','5','10'], colors: ['nonwhite','all','none'], furigana: [true,false], review: [true,false] })) {
       if (!allowed.includes(prefs[key])) prefs[key] = defaults[key];
     }
     if (!Array.isArray(prefs.presets) || prefs.presets.length > 60 ||
@@ -1041,7 +1055,7 @@ SOFTWARE.
         (value.state === 'ready' ? value.index === value.queue.length : value.index < value.queue.length) &&
         (value.skipped === undefined || Array.isArray(value.skipped)) &&
         ['season','series'].includes(value.scope) && value.options &&
-        ['srt','native','both'].includes(value.options.output) && typeof value.options.epTitle === 'boolean' && ['none','full','short'].includes(value.options.tag) && ['nonwhite','all','none'].includes(value.options.colors ?? 'nonwhite') &&
+        outputs.includes(value.options.output) && typeof value.options.epTitle === 'boolean' && ['none','full','short'].includes(value.options.tag) && ['nonwhite','all','none'].includes(value.options.colors ?? 'nonwhite') &&
         typeof (value.options.furigana ?? true) === 'boolean';
     }
 
@@ -1138,7 +1152,7 @@ SOFTWARE.
         '<div class="batch" data-job hidden><button data-pause data-label="pause" hidden></button><button data-resume data-label="resume" hidden></button><button data-zip data-label="saveZip" hidden></button><button data-clear data-label="clear" hidden></button></div>' +
         (svc.pending ? '<div class="batch" data-gathering hidden><button data-cancel data-label="cancel"></button></div>' : '') + '</div>' +
         '<div data-pane="episodes" hidden><p class="hint" data-label="reviewList"></p><div class="list" data-episodes></div><div class="batch"><button data-back data-label="back"></button><button class="primary" data-begin></button></div></div>' +
-        '<div data-pane="settings" hidden><label class="field"><span data-label="format"></span><select data-pref="output"><option value="srt">SRT</option><option value="native" data-label="native"></option><option value="both" data-label="both"></option></select></label>' +
+        '<div data-pane="settings" hidden><label class="field"><span data-label="format"></span><select data-pref="output"><option value="srt">SRT</option>' + (SERVICE.webvtt ? '<option value="vtt">WebVTT</option>' : '') + '<option value="native" data-label="native"></option><option value="both" data-label="both"></option></select></label>' +
         '<label class="field"><span data-label="service"></span><select data-pref="tag"><option value="none" data-label="tagNone"></option><option value="full">' + SERVICE.name + '</option><option value="short">' + SERVICE.short + '</option></select></label>' +
         '<label class="item"><input type="checkbox" data-pref="epTitle"><span class="name" data-label="episode"></span></label><p class="hint" data-preview></p>' +
         '<label class="field"><span data-label="colors"></span><select data-pref="colors"><option value="nonwhite" data-label="colorsNonWhite"></option><option value="all" data-label="colorsAll"></option><option value="none" data-label="colorsNone"></option></select></label>' +
@@ -1354,7 +1368,7 @@ SOFTWARE.
       $('[data-status]').textContent = (message ? t(message) : '') + (msg && extra ? ' ' + extra : '') + (job ? ' ' + count : '');
       $('[data-status]').dataset.phase = phase;
       launcher.title = (warning ? t(warning) : $('[data-status]').textContent) || t('manager');
-      try { $('[data-preview]').textContent = media ? mediaName(media, prefs) + (prefs.output === 'native' ? ' (' + SERVICE.native + ')' : '.srt') : ''; }
+      try { $('[data-preview]').textContent = media ? mediaName(media, prefs) + (prefs.output === 'native' ? ' (' + SERVICE.native + ')' : prefs.output === 'vtt' ? '.vtt' : '.srt') : ''; }
       catch { $('[data-preview]').textContent = t('missingTitle'); }
     }
 
@@ -1777,6 +1791,6 @@ SOFTWARE.
 
   // Node only ever loads this file for the tests.
   if (typeof module === 'object' && module.exports && typeof process === 'object' && process.versions?.node) {
-    module.exports = { LABELS, LOCALES, SERVICE, VERSION, alignCues, batchQueue, boundedText, buildMediaBase, capture, cleanMediaTitle, cleanSrtDirection, connectNetflix, convert, crc32, decodeEntities, duplicateSuffix, episodeCode, episodeNumber, failure, filterEpisodes, inspectSrt, makeZip, matchesTrack, mergeDocuments, outputPrefix, parseEpisodeName, parseManifest, parseMetadata, parseTimestamp, parseTtml, parseVtt, readings, safeName, safeTrackUrl, selectTracks, srtText, start, styleMap, timestamp, timingAdjustment, toSrt, toVtt, ttmlCues };
+    module.exports = { LABELS, LOCALES, SERVICE, VERSION, alignCues, batchQueue, boundedText, buildMediaBase, capture, cleanMediaTitle, cleanSrtDirection, connectNetflix, convert, crc32, decodeEntities, duplicateSuffix, episodeCode, episodeNumber, failure, filterEpisodes, inspectSrt, makeZip, matchesTrack, mergeDocuments, outputPrefix, parseEpisodeName, parseManifest, parseMetadata, parseTimestamp, parseTtml, parseVtt, readings, safeName, safeTrackUrl, selectTracks, srtText, start, styleMap, timestamp, timingAdjustment, toSrt, toVtt, ttmlCues, writeVtt };
   } else start();
 })();

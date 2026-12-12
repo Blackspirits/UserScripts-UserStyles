@@ -59,7 +59,7 @@ Select **UserScript** or **UserStyle** under **Install**. Click a project name t
 Downloads the subtitles of the Netflix film or episode you are watching. A small button at the top of the player opens the menu: pick the languages and click **Download**.
 
 **Features**
-- Saves SRT, the original WebVTT/TTML, or both
+- Saves SRT, WebVTT, the original WebVTT/TTML, or SRT and original; TTML is converted when needed
 - Lists the available text subtitle tracks, including those whose download addresses Netflix only provides on request
 - Default languages ticked automatically on every title
 - Season and whole-series batches in a single ZIP, with pause, resume and automatic retry when Netflix stalls

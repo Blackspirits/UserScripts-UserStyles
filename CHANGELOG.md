@@ -7,7 +7,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## Netflix — Subtitle Downloader
 
-### v1.2.0
+### v1.2.1
+- New format "WebVTT": always saves a `.vtt` file, converting the TTML when Netflix delivers nothing else
 - Fixed: Japanese furigana lost its brackets in SRT files converted from TTML (`親父おやじ` instead of `親父(おやじ)`); SRT files now carry the same text whether Netflix delivers WebVTT or TTML
 - New setting "Furigana in SRT", on by default; turn it off to leave the readings out. The original WebVTT/TTML file is never changed
 - The script is now built from the core shared with the other BlackSpirits subtitle downloaders; settings are kept
