@@ -64,6 +64,7 @@ Downloads the subtitles of the Netflix film or episode you are watching. A small
 - Default languages ticked automatically on every title
 - Season and whole-series batches in a single ZIP, with pause, resume and automatic retry when Netflix stalls
 - SRT keeps italics, bold, underline, colours and top positioning (`{\an8}`); white, the player default, is left out unless you choose otherwise
+- Japanese furigana written after the word in SRT, `漢字(かんじ)`, or left out
 - File names with optional episode title and service tag (`Netflix` or `NF`)
 - Warns when Netflix changes something the script depends on, with an exportable diagnostic (no cookies, addresses or subtitle text)
 - Menu in 13 languages, following the Netflix interface language
