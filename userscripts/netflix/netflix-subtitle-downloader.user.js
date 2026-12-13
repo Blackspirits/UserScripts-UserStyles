@@ -394,8 +394,9 @@ SOFTWARE.
     return queue.filter(item => !excluded.has(episodeCode(item)));
   }
 
+  // Windows takes no colon: «Title: Part» is named «Title - Part», and «10:30» «10-30».
   function safeName(value, limit = 150, dots = true, byteLimit = 220) {
-    let name = [...String(value || '').normalize('NFC').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, '').replace(/[\u0000-\u001f\u007f<>:"/\\|?*]/g, '_').replace(/\s+/g, dots ? '.' : ' ').replace(/\.{2,}/g, '.').replace(/^[. ]+|[. ]+$/g, '')].slice(0, limit).join('');
+    let name = [...String(value || '').normalize('NFC').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, '').replace(/\s*:\s+/g, ' - ').replace(/:/g, '-').replace(/[\u0000-\u001f\u007f<>"/\\|?*]/g, '_').replace(/\s+/g, dots ? '.' : ' ').replace(/\.{2,}/g, '.').replace(/^[. ]+|[. ]+$/g, '')].slice(0, limit).join('');
     while (new TextEncoder().encode(name).length > byteLimit) name = [...name].slice(0, -1).join('');
     name = name.replace(/[. ]+$/g, '');
     if (/^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)/i.test(name)) name = '_' + name;
@@ -489,7 +490,10 @@ SOFTWARE.
       const m = /^((?:\d{2,}:)?\d{2}:\d{2}\.\d{3})\s+-->\s+((?:\d{2,}:)?\d{2}:\d{2}\.\d{3})(?:[ \t]+(.*))?$/.exec(lines[index]);
       if (!m) throw new Error('Invalid WebVTT timestamp.');
       const start = parseTimestamp(m[1]), end = parseTimestamp(m[2]);
-      if (!Number.isSafeInteger(Math.round(start * 1000)) || !Number.isSafeInteger(Math.round(end * 1000)) || !(end > start)) throw new Error('Invalid WebVTT timestamp.');
+      if (!Number.isSafeInteger(Math.round(start * 1000)) || !Number.isSafeInteger(Math.round(end * 1000))) throw new Error('Invalid WebVTT timestamp.');
+      // A cue that ends when (or before) it starts is never shown by a player. TVI Player has
+      // some; they are left out instead of failing the whole track.
+      if (!(end > start)) continue;
       result.cues.push({ start, end, settings: (m[3] || '').trim(), text: lines.slice(index + 1).join('\n'), styles: cueStyles ??= result.styles.slice() });
     }
     return result;
@@ -927,6 +931,7 @@ SOFTWARE.
     } else if (format === 'ass' && typeof assCues === 'function') {
       doc = assCues(text);
       if (output === 'native') return [original];
+      if (output === 'vtt') return [{ extension: 'vtt', content: writeVtt(doc) }];
     } else throw new Error('formatError');
     const srt = { extension: 'srt', content: toSrt(doc, true, language, colorMode, furigana) };
     const result = output === 'both' ? [srt, original] : [srt];
@@ -1010,7 +1015,7 @@ SOFTWARE.
     let job = read('sessionStorage', jobKey), lock = false, busy = false, abort, db;
     let host, ui, route, seenAt = Date.now(), signature = '', trackSignature = '', media, tracks = [], selected = new Set();
     let tab = 'main', scope = '', selectedFor = null, picked = [], pickedIdentity = '', msg = '', extra = '', phase = 'idle', done = 0, part = 0, total = 1;
-    let opened = false, closeTimer;
+    let opened = false, closeTimer, labelled = '';
     const detectLocale = () => {
       const value = String(document.documentElement?.lang || navigator.language || '').toLowerCase();
       if (value.startsWith('pt')) return /^pt-br\b/.test(value) ? 'pt-BR' : 'pt';
@@ -1022,7 +1027,12 @@ SOFTWARE.
     const t = key => {
       const entry = LABELS[key] || LABELS.transferError, article = SERVICE.article || 'o';
       // The formats of this service, when they are not the ones in the label.
-      if (key === 'native' && SERVICE.native !== '.vtt / .ttml') return (entry[locale()] || entry.en).replace(/\(.*\)/, '(' + SERVICE.native.replace('.vtt', 'WebVTT').replace('.ttml', 'TTML').replace('.ass', 'ASS') + ')');
+      // With two formats, the label's own "or" joins them, in each language.
+      if (key === 'native' && SERVICE.native !== '.vtt / .ttml') {
+        const [first, second] = SERVICE.native.split(' / ').map(ext => ({ '.vtt': 'WebVTT', '.ttml': 'TTML', '.ass': 'ASS' })[ext] || ext);
+        const text = entry[locale()] || entry.en;
+        return second ? text.replace('WebVTT', '\0').replace('TTML', second).replace('\0', first) : text.replace(/\(.*\)/, '(' + first + ')');
+      }
       return (entry[locale()] || entry.en).replaceAll('{service}', SERVICE.name).replaceAll('{o}', article).replaceAll('{O}', article.toUpperCase());
     };
     const $ = selector => ui.querySelector(selector);
@@ -1257,6 +1267,7 @@ SOFTWARE.
     }
 
     function labels() {
+      labelled = locale();
       ui.querySelectorAll('[data-label]').forEach(el => { el.textContent = t(el.dataset.label); });
       $('[data-close]').setAttribute('aria-label', t('close'));
       $('[data-settings]').setAttribute('aria-label', t('settings')); $('[data-settings]').title = t('settings');
@@ -1300,7 +1311,7 @@ SOFTWARE.
           renderStatus();
         }));
       }
-      $('[data-tracks]').replaceChildren(fragment);
+      $('[data-tracks]').replaceChildren(fragment); fitCodes('[data-tracks]', tracks.map(x => x.language));
     }
     function renderEpisodes() {
       const fragment = document.createDocumentFragment();
@@ -1308,12 +1319,17 @@ SOFTWARE.
         if (checked) excluded.delete(episodeCode(item)); else excluded.add(episodeCode(item));
         renderStatus();
       }));
-      $('[data-episodes]').replaceChildren(fragment);
+      $('[data-episodes]').replaceChildren(fragment); fitCodes('[data-episodes]', picked.map(episodeCode));
     }
+    // The code column is as wide as the longest code in the list (within limits), so codes such as
+    // "cmn-Hans" or "S2026E1203" are not cut and the names stay aligned.
+    function fitCodes(list, codes) { $(list).style.setProperty('--code', String(Math.max(0, ...codes.map(code => String(code || '').length)))); }
     function render() {
       if (!ui) return;
       $('[data-title]').textContent = media && !media.fallback ? media.title : SERVICE.name;
       $('[data-subtitle]').textContent = media?.isEpisode ? episodeCode(media) + (media.episodeTitle ? '  ' + media.episodeTitle : '') : media?.year || '';
+      // Some sites set the language of the page only after the menu is built (Rakuten TV).
+      if (locale() !== labelled) labels();
       renderTracks(); renderEpisodes(); setTab(tab); renderStatus();
     }
     function renderStatus() {
@@ -1406,7 +1422,7 @@ SOFTWARE.
       };
       const giveUp = (track, error) => {
         if (!failed) throw error;
-        failed.push({ track, reason: error.message }); done += 1; renderStatus();
+        failed.push({ track, reason: error.message, status: error.info?.responses?.[0] }); done += 1; renderStatus();
       };
       for (const track of chosen) {
         if (!validPlayback(item, sourceTracks)) throw new Error('playbackChanged');
@@ -1558,6 +1574,8 @@ SOFTWARE.
       if (!item) return pause('storageError');
       if (job.nextAt && Date.now() < job.nextAt) return;
       if (job.nextAt) { job.nextAt = 0; job.since = Date.now(); try { saveJob(); } catch {} go(item); return; }
+      // The service said this account cannot watch it: waiting or reloading will not change that.
+      if (route === item.id && !tracks.length && svc.locked?.(item.id)) return pause('locked');
       if (svc.sparse && route === item.id && !tracks.length && manifestStats.get(route)?.raw === 0 && Date.now() - job.since > 4000) return skip();
       if (route !== item.id || !tracks.length || !host || host.hidden) {
         // A service may stall after many episodes in a row. Reload the episode twice before giving up.
@@ -1584,7 +1602,17 @@ SOFTWARE.
       busy = true; done = 0; total = chosen.length; abort = new AbortController(); status('downloading','active');
       try {
         const folder = run.scope === 'series' ? 'S' + String(item.season).padStart(2,'0') + '/' : '';
-        const output = await files(item, sourceTracks, chosen, run.options, abort.signal, folder);
+        // Where only some episodes have subtitles, a service may still list one whose file is not on
+        // its server (TVI Player, 13/12/2026): if none of the chosen files is there, the episode is
+        // left out like one without subtitles. Any other failure stops the batch, as before.
+        const missing = svc.sparse ? [] : null;
+        const output = await files(item, sourceTracks, chosen, run.options, abort.signal, folder, missing);
+        if (missing?.length) {
+          const other = missing.find(x => x.reason !== 'transferError' || ![404, 410].includes(x.status));
+          if (other || output.length) throw new Error(other?.reason || 'transferError');
+          if (run.state !== 'active' || abort.signal.aborted) return;
+          return await skip();
+        }
         await svc.restore?.();
         const bytes = bytesOf(output);
         if (run.bytes + bytes > MAX_ARCHIVE_BYTES) throw new Error('sizeError');
@@ -1704,6 +1732,7 @@ SOFTWARE.
     delay: {"pt": "Pausa entre episódios", "en": "Pause between episodes", "fr": "Pause entre les épisodes", "es": "Pausa entre episodios", "de": "Pause zwischen Episoden", "it": "Pausa tra gli episodi", "pt-BR": "Pausa entre episódios", "ja": "エピソード間の待機", "ko": "에피소드 사이 대기", "zh-Hans": "剧集之间暂停", "zh-Hant": "集數之間暫停", "ru": "Пауза между эпизодами", "uk": "Пауза між епізодами"},
     delayNone: {"pt": "Sem pausa", "en": "No pause", "fr": "Sans pause", "es": "Sin pausa", "de": "Keine Pause", "it": "Nessuna pausa", "pt-BR": "Sem pausa", "ja": "待機なし", "ko": "대기 없음", "zh-Hans": "不暂停", "zh-Hant": "不暫停", "ru": "Без паузы", "uk": "Без паузи"},
     stalled: {"pt": "{O} {service} não abriu este episódio depois de três tentativas. Espera um minuto e clica em «Retomar».", "en": "{service} did not open this episode after three attempts. Wait a minute and click “Resume”.", "fr": "{service} n’a pas ouvert cet épisode après trois tentatives. Attends une minute et clique sur « Reprendre ».", "es": "{service} no abrió este episodio tras tres intentos. Espera un minuto y pulsa «Reanudar».", "de": "{service} hat diese Episode nach drei Versuchen nicht geöffnet. Warte eine Minute und klicke auf „Fortsetzen“.", "it": "{service} non ha aperto questo episodio dopo tre tentativi. Attendi un minuto e fai clic su «Riprendi».", "pt-BR": "{O} {service} não abriu este episódio depois de três tentativas. Espere um minuto e clique em “Retomar”.", "ja": "3 回試しましたが、{service} がこのエピソードを開きませんでした。1 分待ってから「再開」をクリックしてください。", "ko": "세 번 시도했지만 {service}가 이 에피소드를 열지 않았습니다. 1분 기다린 뒤 ‘재개’를 클릭하세요.", "zh-Hans": "尝试三次后，{service} 仍未打开这一集。请等待一分钟，然后点击“继续”。", "zh-Hant": "嘗試三次後，{service} 仍未開啟這一集。請等待一分鐘，然後點選「繼續」。", "ru": "{service} не открыл этот эпизод после трёх попыток. Подождите минуту и нажмите «Продолжить».", "uk": "{service} не відкрив цей епізод після трьох спроб. Зачекайте хвилину й натисніть «Продовжити»."},
+    locked: {"pt": "Esta conta não tem acesso a este episódio. Podes guardar o ZIP com o que já está feito.", "en": "This account cannot watch this episode. You can save the ZIP with what is done so far.", "fr": "Ce compte n’a pas accès à cet épisode. Tu peux enregistrer le ZIP avec ce qui est déjà fait.", "es": "Esta cuenta no tiene acceso a este episodio. Puedes guardar el ZIP con lo que ya está hecho.", "de": "Dieses Konto hat keinen Zugriff auf diese Episode. Du kannst das ZIP mit dem bisher Erledigten speichern.", "it": "Questo account non ha accesso a questo episodio. Puoi salvare lo ZIP con ciò che è già pronto.", "pt-BR": "Esta conta não tem acesso a este episódio. Você pode salvar o ZIP com o que já foi feito.", "ja": "このアカウントではこのエピソードを視聴できません。ここまでの分は ZIP で保存できます。", "ko": "이 계정으로는 이 에피소드를 볼 수 없습니다. 지금까지 완료된 내용은 ZIP으로 저장할 수 있습니다.", "zh-Hans": "此账户无法观看这一集。可以将已完成的部分保存为 ZIP。", "zh-Hant": "此帳戶無法觀看這一集。可以將已完成的部分儲存為 ZIP。", "ru": "Этот аккаунт не может смотреть этот эпизод. Можно сохранить ZIP с уже готовыми файлами.", "uk": "Цей обліковий запис не може дивитися цей епізод. Можна зберегти ZIP із уже готовими файлами."},
     furigana: {"pt": "Furigana no SRT: 漢字(かんじ)", "en": "Furigana in SRT: 漢字(かんじ)", "fr": "Furigana dans le SRT : 漢字(かんじ)", "es": "Furigana en el SRT: 漢字(かんじ)", "de": "Furigana im SRT: 漢字(かんじ)", "it": "Furigana nell’SRT: 漢字(かんじ)", "pt-BR": "Furigana no SRT: 漢字(かんじ)", "ja": "SRT のふりがな：漢字(かんじ)", "ko": "SRT 후리가나: 漢字(かんじ)", "zh-Hans": "SRT 中的假名注音：漢字(かんじ)", "zh-Hant": "SRT 中的假名注音：漢字(かんじ)", "ru": "Фуригана в SRT: 漢字(かんじ)", "uk": "Фуригана в SRT: 漢字(かんじ)"},
     review: {"pt": "Rever episódios antes de iniciar", "en": "Review episodes before starting", "fr": "Vérifier les épisodes avant de commencer", "es": "Revisar los episodios antes de empezar", "de": "Episoden vor dem Start prüfen", "it": "Rivedi gli episodi prima di iniziare", "pt-BR": "Revisar os episódios antes de começar", "ja": "開始前にエピソードを確認", "ko": "시작 전에 에피소드 확인", "zh-Hans": "开始前检查剧集", "zh-Hant": "開始前檢查集數", "ru": "Проверить эпизоды перед началом", "uk": "Переглянути епізоди перед початком"},
     season: {"pt": "Temporada", "en": "Season", "fr": "Saison", "es": "Temporada", "de": "Staffel", "it": "Stagione", "pt-BR": "Temporada", "ja": "シーズン", "ko": "시즌", "zh-Hans": "季", "zh-Hant": "季", "ru": "Сезон", "uk": "Сезон"},
@@ -1762,6 +1791,9 @@ SOFTWARE.
 
   const CSS = [
     ':host{all:initial;color-scheme:dark;--base:#1e1e2e;--mantle:#181825;--surface:#313244;--overlay:#45475a;--text:#cdd6f4;--sub:#a6adc8;--accent:#f9e2af;--red:#f38ba8;--green:#a6e3a1;--peach:#fab387;color:var(--text);font:13px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}',
+    // all:initial undoes the browser's own [hidden] rule for the host itself: without this, the menu
+    // stayed on screen after leaving the player (SkyShowtime, 13/12/2026).
+    ':host([hidden]){display:none!important}',
     '*{box-sizing:border-box}[hidden]{display:none!important}button,select{font:inherit;color:inherit}button{cursor:pointer}button:disabled,select:disabled,input:disabled{opacity:.45;cursor:default}',
     'button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}',
     '.launcher{position:relative;overflow:hidden;display:flex;align-items:center;gap:8px;height:30px;padding:0 10px;border:1px solid var(--surface);border-radius:10px;background:var(--base);box-shadow:0 4px 14px #0007;font-size:12px;font-weight:600;white-space:nowrap}',
@@ -1776,7 +1808,7 @@ SOFTWARE.
     'main{padding:0 12px;min-height:0;display:flex;flex-direction:column}[data-pane]{display:flex;flex-direction:column;gap:8px;min-height:0}',
     '.seg{display:flex;gap:2px;padding:2px;border-radius:9px;background:var(--mantle)}.seg button{flex:1;border:0;border-radius:7px;padding:5px 4px;background:none;color:var(--sub);font-size:12px}.seg button:hover:not(:disabled){background:var(--surface);color:var(--text)}',
     '.list{overflow:auto;max-height:min(236px,38dvh);border-radius:10px;background:var(--mantle);padding:4px;scrollbar-width:thin;scrollbar-color:var(--overlay) transparent}.list:empty{display:none}',
-    '.item{display:grid;grid-template-columns:16px 50px 1fr auto;align-items:center;gap:8px;padding:5px 8px;border-radius:7px;cursor:pointer}.item:hover{background:var(--surface)}.item input{margin:0;width:15px;height:15px;accent-color:var(--accent)}',
+    '.item{display:grid;grid-template-columns:16px clamp(50px,calc(var(--code,0) * 1ch + 4px),96px) 1fr auto;align-items:center;gap:8px;padding:5px 8px;border-radius:7px;cursor:pointer}.item:hover{background:var(--surface)}.item input{margin:0;width:15px;height:15px;accent-color:var(--accent)}',
     '.code{color:var(--sub);font-size:12px;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.name{grid-column:3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tag{grid-column:4;color:var(--sub);font-size:11px}',
     '[data-pane=settings] .item{grid-template-columns:16px 1fr;padding:5px 2px}[data-pane=settings] .item .name{grid-column:2;white-space:normal}',
     'details{margin-top:2px}summary{list-style:none;padding:6px 8px;border-radius:7px;color:var(--sub);font-size:12px;cursor:pointer}summary::-webkit-details-marker{display:none}summary:before{content:"+";display:inline-block;width:16px;margin-right:8px;text-align:center}details[open]>summary:before{content:"−"}summary:hover{background:var(--surface);color:var(--text)}',

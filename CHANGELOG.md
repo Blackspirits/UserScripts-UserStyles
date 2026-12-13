@@ -5,6 +5,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## Subtitle Downloaders (16 services)
+
+### v1.0.0
+- Initial public release for Apple TV, Crunchyroll, Disney+, Filmin, HBO Max, iQIYI, KOCOWA+, OPTO, Prime Video, Rakuten TV, RTP Play, SkyShowtime, TVI Player, Viki, WeTV and Youku
+- Same menu and settings as the Netflix script: default languages, SRT, the original file or both, file names with episode title and service tag (a colon in a title becomes ` - `), colours in SRT, furigana in SRT and a menu in 13 languages
+- "WebVTT" format where the service delivers TTML or ASS (Prime Video, Crunchyroll, Youku)
+- Season and whole-series batches in one ZIP, with pause and resume; episodes without subtitles are listed in `NO SUBTITLES.txt`, as are episodes whose listed subtitle file is missing on the service
+- A batch stops at once, with the reason, on an episode the account cannot watch (Youku and iQIYI VIP episodes); the ZIP done so far can be saved
+- Warns when a service changes something the script depends on, with an exportable diagnostic
+
+---
+
 ## Netflix — Subtitle Downloader
 
 ### v1.2.1
@@ -12,6 +24,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Fixed: Japanese furigana lost its brackets in SRT files converted from TTML (`親父おやじ` instead of `親父(おやじ)`); SRT files now carry the same text whether Netflix delivers WebVTT or TTML
 - New setting "Furigana in SRT", on by default; turn it off to leave the readings out. The original WebVTT/TTML file is never changed
 - The script is now built from the core shared with the other BlackSpirits subtitle downloaders; settings are kept
+- The language-code column in the menu widens to fit longer codes such as `zh-Hant` instead of cutting them
+- Fixed: a subtitle line that ends when it starts no longer makes the whole track fail; the line is left out
+- The menu follows the page language when a site sets it only after the menu appears
+- Fixed: the menu stayed on screen after leaving the player
+- File names: a colon in a title becomes ` - ` instead of `_` (`Title - Part.S01E01.srt`)
 
 ### v1.0.1
 - Initial public release

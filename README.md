@@ -42,6 +42,7 @@ Select **UserScript** or **UserStyle** under **Install**. Click a project name t
 | Project | What it does | Install |
 |:--------|:-------------|:--------|
 | **[Netflix — Subtitle Downloader](https://github.com/BlackSpirits/UserScripts-UserStyles/blob/main/userscripts/netflix/netflix-subtitle-downloader.user.js)** | SRT/WebVTT/TTML subtitles, language presets and resumable batches. | [![Install UserScript](./assets/buttons/install-userscript.svg)](https://greasyfork.org/pt/scripts/605588-netflix-subtitle-downloader) |
+| **[Subtitle Downloaders — 16 more services](#subtitle-downloaders)** | The same menu and features for Apple TV, Crunchyroll, Disney+, Prime Video, HBO Max, Viki and more. | [See the list](#subtitle-downloaders) |
 | **[IMDb — Catppuccin Mocha Theme](https://github.com/BlackSpirits/UserScripts-UserStyles/blob/main/userstyles/imdb/imdb-catppuccin-mocha.user.css)** | A Catppuccin Mocha dark theme for IMDb. | [![Install UserStyle](./assets/buttons/install-userstyle.svg)](https://raw.githubusercontent.com/BlackSpirits/UserScripts-UserStyles/main/userstyles/imdb/imdb-catppuccin-mocha.user.css) |
 | **[UserStyles.world — Catppuccin Theme](https://github.com/BlackSpirits/UserScripts-UserStyles/blob/main/userstyles/userstyles-world/userstyles-world-catppuccin.user.css)** | Catppuccin palettes with refined layouts and contrast. | [![Install UserStyle](./assets/buttons/install-userstyle.svg)](https://raw.githubusercontent.com/BlackSpirits/UserScripts-UserStyles/main/userstyles/userstyles-world/userstyles-world-catppuccin.user.css) |
 | **[IMDb — Ad & IMDbPro Cleaner](https://github.com/BlackSpirits/UserScripts-UserStyles/blob/main/userscripts/imdb/imdb-adpro-cleaner.user.js)** | Hides ads, sponsored labels and IMDbPro prompts. | [![Install UserScript](./assets/buttons/install-userscript.svg)](https://greasyfork.org/pt/scripts/545323) |
@@ -75,6 +76,44 @@ Downloads the subtitles of the Netflix film or episode you are watching. A small
 - Downloading every language for a whole series in "SRT and original" can exceed the 384 MB batch limit; the batch then pauses and offers the ZIP done so far
 
 Found a problem? Use **Export diagnostic** in the settings and attach the file to an [issue](https://github.com/BlackSpirits/UserScripts-UserStyles/issues).
+
+<img src="./assets/divider.svg" alt="" aria-hidden="true" width="100%">
+
+<a id="subtitle-downloaders"></a>
+## <sub><img src="./assets/icons/recent.svg" alt="" width="22" /></sub> Subtitle Downloaders — 16 more services
+
+The Netflix downloader, for other services: one script per service, all built from the same core, so the menu, settings and batches work the same way everywhere.
+
+| Service | Formats | Code | Install |
+|:--------|:--------|:-----|:--------|
+| Apple TV | SRT, WebVTT | [Source](https://github.com/BlackSpirits/UserScripts-UserStyles/blob/main/userscripts/appletv/appletv-subtitle-downloader.user.js) | [![Install UserScript](./assets/buttons/install-userscript.svg)](https://raw.githubusercontent.com/BlackSpirits/UserScripts-UserStyles/main/userscripts/appletv/appletv-subtitle-downloader.user.js) |
+| Crunchyroll | SRT, WebVTT, ASS | [Source](https://github.com/BlackSpirits/UserScripts-UserStyles/blob/main/userscripts/crunchyroll/crunchyroll-subtitle-downloader.user.js) | [![Install UserScript](./assets/buttons/install-userscript.svg)](https://raw.githubusercontent.com/BlackSpirits/UserScripts-UserStyles/main/userscripts/crunchyroll/crunchyroll-subtitle-downloader.user.js) |
+| Disney+ | SRT, WebVTT | [Source](https://github.com/BlackSpirits/UserScripts-UserStyles/blob/main/userscripts/disneyplus/disneyplus-subtitle-downloader.user.js) | [![Install UserScript](./assets/buttons/install-userscript.svg)](https://raw.githubusercontent.com/BlackSpirits/UserScripts-UserStyles/main/userscripts/disneyplus/disneyplus-subtitle-downloader.user.js) |
+| Filmin | SRT, WebVTT | [Source](https://github.com/BlackSpirits/UserScripts-UserStyles/blob/main/userscripts/filmin/filmin-subtitle-downloader.user.js) | [![Install UserScript](./assets/buttons/install-userscript.svg)](https://raw.githubusercontent.com/BlackSpirits/UserScripts-UserStyles/main/userscripts/filmin/filmin-subtitle-downloader.user.js) |
+| HBO Max | SRT, WebVTT | [Source](https://github.com/BlackSpirits/UserScripts-UserStyles/blob/main/userscripts/hbomax/hbomax-subtitle-downloader.user.js) | [![Install UserScript](./assets/buttons/install-userscript.svg)](https://raw.githubusercontent.com/BlackSpirits/UserScripts-UserStyles/main/userscripts/hbomax/hbomax-subtitle-downloader.user.js) |
+| iQIYI | SRT, WebVTT | [Source](https://github.com/BlackSpirits/UserScripts-UserStyles/blob/main/userscripts/iqiyi/iqiyi-subtitle-downloader.user.js) | [![Install UserScript](./assets/buttons/install-userscript.svg)](https://raw.githubusercontent.com/BlackSpirits/UserScripts-UserStyles/main/userscripts/iqiyi/iqiyi-subtitle-downloader.user.js) |
+| KOCOWA+ | SRT, WebVTT | [Source](https://github.com/BlackSpirits/UserScripts-UserStyles/blob/main/userscripts/kocowa/kocowa-subtitle-downloader.user.js) | [![Install UserScript](./assets/buttons/install-userscript.svg)](https://raw.githubusercontent.com/BlackSpirits/UserScripts-UserStyles/main/userscripts/kocowa/kocowa-subtitle-downloader.user.js) |
+| OPTO | SRT, WebVTT | [Source](https://github.com/BlackSpirits/UserScripts-UserStyles/blob/main/userscripts/opto/opto-subtitle-downloader.user.js) | [![Install UserScript](./assets/buttons/install-userscript.svg)](https://raw.githubusercontent.com/BlackSpirits/UserScripts-UserStyles/main/userscripts/opto/opto-subtitle-downloader.user.js) |
+| Prime Video | SRT, WebVTT, TTML | [Source](https://github.com/BlackSpirits/UserScripts-UserStyles/blob/main/userscripts/primevideo/primevideo-subtitle-downloader.user.js) | [![Install UserScript](./assets/buttons/install-userscript.svg)](https://raw.githubusercontent.com/BlackSpirits/UserScripts-UserStyles/main/userscripts/primevideo/primevideo-subtitle-downloader.user.js) |
+| Rakuten TV | SRT, WebVTT | [Source](https://github.com/BlackSpirits/UserScripts-UserStyles/blob/main/userscripts/rakuten/rakuten-subtitle-downloader.user.js) | [![Install UserScript](./assets/buttons/install-userscript.svg)](https://raw.githubusercontent.com/BlackSpirits/UserScripts-UserStyles/main/userscripts/rakuten/rakuten-subtitle-downloader.user.js) |
+| RTP Play | SRT, WebVTT | [Source](https://github.com/BlackSpirits/UserScripts-UserStyles/blob/main/userscripts/rtpplay/rtpplay-subtitle-downloader.user.js) | [![Install UserScript](./assets/buttons/install-userscript.svg)](https://raw.githubusercontent.com/BlackSpirits/UserScripts-UserStyles/main/userscripts/rtpplay/rtpplay-subtitle-downloader.user.js) |
+| SkyShowtime | SRT, WebVTT | [Source](https://github.com/BlackSpirits/UserScripts-UserStyles/blob/main/userscripts/skyshowtime/skyshowtime-subtitle-downloader.user.js) | [![Install UserScript](./assets/buttons/install-userscript.svg)](https://raw.githubusercontent.com/BlackSpirits/UserScripts-UserStyles/main/userscripts/skyshowtime/skyshowtime-subtitle-downloader.user.js) |
+| TVI Player | SRT, WebVTT | [Source](https://github.com/BlackSpirits/UserScripts-UserStyles/blob/main/userscripts/tviplayer/tviplayer-subtitle-downloader.user.js) | [![Install UserScript](./assets/buttons/install-userscript.svg)](https://raw.githubusercontent.com/BlackSpirits/UserScripts-UserStyles/main/userscripts/tviplayer/tviplayer-subtitle-downloader.user.js) |
+| Viki | SRT, WebVTT | [Source](https://github.com/BlackSpirits/UserScripts-UserStyles/blob/main/userscripts/viki/viki-subtitle-downloader.user.js) | [![Install UserScript](./assets/buttons/install-userscript.svg)](https://raw.githubusercontent.com/BlackSpirits/UserScripts-UserStyles/main/userscripts/viki/viki-subtitle-downloader.user.js) |
+| WeTV | SRT, WebVTT | [Source](https://github.com/BlackSpirits/UserScripts-UserStyles/blob/main/userscripts/wetv/wetv-subtitle-downloader.user.js) | [![Install UserScript](./assets/buttons/install-userscript.svg)](https://raw.githubusercontent.com/BlackSpirits/UserScripts-UserStyles/main/userscripts/wetv/wetv-subtitle-downloader.user.js) |
+| Youku | SRT, WebVTT, ASS | [Source](https://github.com/BlackSpirits/UserScripts-UserStyles/blob/main/userscripts/youku/youku-subtitle-downloader.user.js) | [![Install UserScript](./assets/buttons/install-userscript.svg)](https://raw.githubusercontent.com/BlackSpirits/UserScripts-UserStyles/main/userscripts/youku/youku-subtitle-downloader.user.js) |
+
+**What they share with the Netflix script**
+- Default languages ticked on every title; European Portuguese is ticked by default where the service has it
+- Season and whole-series batches in a single ZIP, with pause and resume (Rakuten TV has films only)
+- SRT keeps italics, colours and top positioning; "Original" saves the service's own file; "WebVTT" converts TTML or ASS where the service does not deliver WebVTT
+- Japanese furigana written after the word in SRT, `漢字(かんじ)`, or left out
+- Warnings when a service changes, with an exportable diagnostic, and a menu in 13 languages
+
+**Known limitations**
+- Only subtitles your account can already watch: an episode it cannot watch stops a batch, and the ZIP done so far can be saved (Apple TV leaves such episodes out of the batch instead)
+- Subtitles burnt into the picture cannot be saved
+- Crunchyroll subtitles need a Premium account, so they have only been tested with sample files
 
 <img src="./assets/divider.svg" alt="" aria-hidden="true" width="100%">
 
@@ -303,6 +342,45 @@ Independent community project, not affiliated with Netflix, IMDb, Amazon, Torren
 ### Netflix — Subtitle Downloader
 
 <p><img src="./assets/screenshots/netflix-subtitle-downloader.webp" alt="Netflix Subtitle Downloader — subtitle selection and settings menus" width="800" loading="lazy"></p>
+
+### Subtitle Downloaders — 16 more services
+
+<details>
+<summary>Show the 16 screenshots</summary>
+
+<p><img src="./assets/screenshots/appletv-subtitle-downloader.webp" alt="Apple TV Subtitle Downloader — subtitle selection and settings menus" width="800" loading="lazy"></p>
+
+<p><img src="./assets/screenshots/crunchyroll-subtitle-downloader.webp" alt="Crunchyroll Subtitle Downloader — subtitle selection and settings menus" width="800" loading="lazy"></p>
+
+<p><img src="./assets/screenshots/disneyplus-subtitle-downloader.webp" alt="Disney+ Subtitle Downloader — subtitle selection and settings menus" width="800" loading="lazy"></p>
+
+<p><img src="./assets/screenshots/filmin-subtitle-downloader.webp" alt="Filmin Subtitle Downloader — subtitle selection and settings menus" width="800" loading="lazy"></p>
+
+<p><img src="./assets/screenshots/hbomax-subtitle-downloader.webp" alt="HBO Max Subtitle Downloader — subtitle selection and settings menus" width="800" loading="lazy"></p>
+
+<p><img src="./assets/screenshots/iqiyi-subtitle-downloader.webp" alt="iQIYI Subtitle Downloader — subtitle selection and settings menus" width="800" loading="lazy"></p>
+
+<p><img src="./assets/screenshots/kocowa-subtitle-downloader.webp" alt="KOCOWA+ Subtitle Downloader — subtitle selection and settings menus" width="800" loading="lazy"></p>
+
+<p><img src="./assets/screenshots/opto-subtitle-downloader.webp" alt="OPTO Subtitle Downloader — subtitle selection and settings menus" width="800" loading="lazy"></p>
+
+<p><img src="./assets/screenshots/primevideo-subtitle-downloader.webp" alt="Prime Video Subtitle Downloader — subtitle selection and settings menus" width="800" loading="lazy"></p>
+
+<p><img src="./assets/screenshots/rakuten-subtitle-downloader.webp" alt="Rakuten TV Subtitle Downloader — subtitle selection and settings menus" width="800" loading="lazy"></p>
+
+<p><img src="./assets/screenshots/rtpplay-subtitle-downloader.webp" alt="RTP Play Subtitle Downloader — subtitle selection and settings menus" width="800" loading="lazy"></p>
+
+<p><img src="./assets/screenshots/skyshowtime-subtitle-downloader.webp" alt="SkyShowtime Subtitle Downloader — subtitle selection and settings menus" width="800" loading="lazy"></p>
+
+<p><img src="./assets/screenshots/tviplayer-subtitle-downloader.webp" alt="TVI Player Subtitle Downloader — subtitle selection and settings menus" width="800" loading="lazy"></p>
+
+<p><img src="./assets/screenshots/viki-subtitle-downloader.webp" alt="Viki Subtitle Downloader — subtitle selection and settings menus" width="800" loading="lazy"></p>
+
+<p><img src="./assets/screenshots/wetv-subtitle-downloader.webp" alt="WeTV Subtitle Downloader — subtitle selection and settings menus" width="800" loading="lazy"></p>
+
+<p><img src="./assets/screenshots/youku-subtitle-downloader.webp" alt="Youku Subtitle Downloader — subtitle selection and settings menus" width="800" loading="lazy"></p>
+
+</details>
 
 ### Torrenting — Show torrent posters
 
