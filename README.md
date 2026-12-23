@@ -172,6 +172,8 @@ Hides ads, sponsored labels and IMDbPro upsells on IMDb without removing any pag
 **Features**
 - Hides IMDb ad slots and sponsored labels
 - Hides IMDbPro links, badges and upsell panels
+- Keeps the text of IMDbPro links that belong to the page, such as the production status in filmographies
+- Closes the gaps left by hidden ads and rows
 - CSS only: no page content is removed, no text matching, no changes to IMDb's own scripts
 - Works on content loaded later (client-side navigation, expanded sections) with no extra processing
 

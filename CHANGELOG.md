@@ -97,6 +97,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## IMDb — Ad & IMDbPro Cleaner
 
+### v1.7.0
+- Fixed: the production status in filmographies ("Post-production", "Released"…), the "Projects in development" heading and links inside reviews disappeared because they lead to IMDbPro; their text now stays, and a click no longer opens IMDbPro
+- Closes the gaps left behind: the empty row under the credits, "Get more at IMDbPro", and the empty column next to "Featured today" on the home page and on "What to Watch"
+- IMDbPro links are recognised by the site they open, so a link that only mentions `pro.imdb.com` in its address stays
+- A row that mixes IMDbPro with text or other links keeps them: rows left empty lose their space instead of being hidden
+- Off on `pro.imdb.com` and `help.imdb.com`, where those links are the page itself
+- Name and description in Portuguese, Spanish and French
+- More regression tests; the selector check no longer splits selectors at commas inside `:not()`
+
 ### v1.6.0
 - Rewritten as a CSS-only cleaner: ad slots, sponsored labels and IMDbPro upsells are hidden, never removed from the page
 - Fixes legitimate content disappearing: 1.5.0 could remove large page containers (full filmography, full credits, home page sections, sidebar lists/polls) because its text scan matched "IMDbPro"/"Sponsored" anywhere inside them
