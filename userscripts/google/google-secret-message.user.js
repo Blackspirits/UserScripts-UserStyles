@@ -1,11 +1,30 @@
 // ==UserScript==
 // @name         Secret Message 💌
+// @name:en      Google - Secret message
+// @name:pt-PT   Google - Mensagem secreta
+// @name:pt-BR   Google - Mensagem secreta
+// @name:es      Google - Mensaje secreto
+// @name:fr      Google - Message secret
+// @name:de      Google - Geheime Nachricht
+// @name:it      Google - Messaggio segreto
 // @namespace    blackspirits.github.io/
-// @version      1.2.0
-// @description  Injects a personalised card above search results and opens a beautiful animated surprise page. 6 types: love, friendship, family, parents, pets, custom. 191 Google domains, 29 languages, auto dark/light mode.
+// @version      1.2.1
+// @description  Puts a personal card above the Google results that opens an animated surprise page. Six themes: love, friendship, family, parents, pets and custom. 29 languages, light and dark.
+// @description:pt-PT Põe um cartão pessoal acima dos resultados do Google, que abre uma página surpresa animada. Seis temas: amor, amizade, família, pais, animais e personalizado. 29 idiomas, claro e escuro.
+// @description:pt-BR Coloca um cartão pessoal acima dos resultados do Google, que abre uma página surpresa animada. Seis temas: amor, amizade, família, pais, animais e personalizado. 29 idiomas, claro e escuro.
+// @description:es Pone una tarjeta personal encima de los resultados de Google que abre una página sorpresa animada. Seis temas: amor, amistad, familia, padres, mascotas y personalizado. 29 idiomas, claro y oscuro.
+// @description:fr Place une carte personnelle au-dessus des résultats de Google, qui ouvre une page surprise animée. Six thèmes : amour, amitié, famille, parents, animaux et personnalisé. 29 langues, clair et sombre.
+// @description:de Zeigt über den Google-Ergebnissen eine persönliche Karte, die eine animierte Überraschungsseite öffnet. Sechs Themen: Liebe, Freundschaft, Familie, Eltern, Haustiere und eigenes. 29 Sprachen, hell und dunkel.
+// @description:it Mette sopra i risultati di Google un biglietto personale che apre una pagina a sorpresa animata. Sei temi: amore, amicizia, famiglia, genitori, animali e personalizzato. 29 lingue, chiaro e scuro.
+// @description:ja Google の検索結果の上に、アニメーション付きのサプライズページを開くカードを表示します。テーマは恋愛・友情・家族・両親・ペット・自由の 6 種類。29 言語、ライト／ダーク対応。
+// @description:ko Google 검색 결과 위에 애니메이션 깜짝 페이지를 여는 카드를 표시합니다. 사랑, 우정, 가족, 부모님, 반려동물, 사용자 지정의 6가지 테마. 29개 언어, 밝은 모드와 어두운 모드.
+// @description:zh-CN 在 Google 搜索结果上方显示一张个人卡片，点击后打开动画惊喜页面。六种主题：爱情、友情、家庭、父母、宠物和自定义。29 种语言，支持浅色和深色。
+// @description:zh-TW 在 Google 搜尋結果上方顯示一張個人卡片，點擊後開啟動畫驚喜頁面。六種主題：愛情、友情、家庭、父母、寵物和自訂。29 種語言，支援淺色和深色。
+// @description:ru Показывает над результатами Google личную карточку, которая открывает анимированную страницу-сюрприз. Шесть тем: любовь, дружба, семья, родители, питомцы и своя. 29 языков, светлая и тёмная темы.
+// @description:uk Показує над результатами Google особисту картку, що відкриває анімовану сторінку-сюрприз. Шість тем: кохання, дружба, родина, батьки, улюбленці та власна. 29 мов, світла й темна теми.
 // @author       BlackSpirits
 // @license      MIT
-// @icon         data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMxZTFlMmUiLz48cmVjdCB4PSI4IiB5PSIxOCIgd2lkdGg9IjQ4IiBoZWlnaHQ9IjMyIiByeD0iNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjY2JhNmY3IiBzdHJva2Utd2lkdGg9IjMiLz48cGF0aCBkPSJNOCAxOGwyNCAyMCAyNC0yMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjY2JhNmY3IiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48cGF0aCBkPSJNMjYgMzZsLTMgM2g2bC0zLTN6IiBmaWxsPSIjZTg0MjdhIi8+PC9zdmc+
+// @icon         data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMxZTFlMmUiLz48cmVjdCB4PSI5IiB5PSIxNyIgd2lkdGg9IjQ2IiBoZWlnaHQ9IjMyIiByeD0iNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjY2JhNmY3IiBzdHJva2Utd2lkdGg9IjMiLz48cGF0aCBkPSJNMTEgMjBsMjEgMTUgMjEtMTUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2NiYTZmNyIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cGF0aCBkPSJNNDcgNTdjLTYtNC41MDAtMTAtOC0xMC0xMi41MDBhNS41MDAgNS41MDAgMCAwIDEgMTAtMyA1LjUwMCA1LjUwMCAwIDAgMSAxMCAzYzAgNC41MDAtNCA4LTEwIDEyLjUwMHoiIGZpbGw9IiNlODQyN2EiIHN0cm9rZT0iIzFlMWUyZSIgc3Ryb2tlLXdpZHRoPSIyIi8+PC9zdmc+
 // @homepageURL  https://github.com/BlackSpirits/UserScripts-UserStyles
 // @supportURL   https://github.com/BlackSpirits/UserScripts-UserStyles/issues
 // @downloadURL  https://raw.githubusercontent.com/BlackSpirits/UserScripts-UserStyles/main/userscripts/google/google-secret-message.user.js
