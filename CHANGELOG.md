@@ -44,6 +44,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## Google — Secret Message
 
+### v1.2.1
+- Name in 7 languages and description in 13
+- Clearer icon
+
 ### v1.2.0
 - Per-type animated shape outlines: heart (love), star (friendship), hexagon (family), flower (parents), paw (pets), infinity (custom)
 - Settings panel via Tampermonkey/Violentmonkey menu — no code editing required

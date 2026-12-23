@@ -296,9 +296,10 @@ const CONFIG = {
 </details>
 
 <details>
-  <summary><b>Changelog (latest: v1.2.0)</b></summary>
+  <summary><b>Changelog (latest: v1.2.1)</b></summary>
   <br>
   <ul>
+    <li><b>v1.2.1</b> — Name and description in more languages; clearer icon.</li>
     <li><b>v1.2.0</b> — Per-type animated shape outlines (heart, star, hexagon, flower, paw, infinity). Settings panel via userscript menu. <code>alwaysShow</code> toggle. Photo shape selector. 29 languages.</li>
     <li><b>v1.1.0</b> — 6 built-in types (love, friendship, family, parents, pets, custom). Per-type accent colour, icon, particles, and keywords. 191 Google domains. Auto dark/light mode.</li>
     <li><b>v1.0.0</b> — Initial release. Universal rewrite. Replaces google-love-message (removed from repo).</li>
