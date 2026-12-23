@@ -119,6 +119,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## Torrenting.com — Auto Posters
 
+### v2.4.4
+- Fixed: a link that performs an action (`/t/123/bookmark`, `details.php?id=123&thanks`…) could be requested as if it were the torrent's page. The address is now rebuilt from the torrent's ID
+- On a torrent's own page, links to that same torrent no longer get a poster
+- A poster address that is really a torrent's page is ignored
+- A row reused for another torrent no longer keeps the old poster
+- When a page fails to load, the poster is tried again (three attempts in all)
+- Name in 7 languages and description in 13
+
 ### v2.1.0
 - Added `Map`-based poster cache keyed by torrent ID — no re-fetch on repeated MutationObserver cycles
 - `MutationObserver` callback now debounced (250 ms) instead of firing `run()` on every mutation

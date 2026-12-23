@@ -1,8 +1,27 @@
 // ==UserScript==
 // @name         Torrenting — Show torrent posters
+// @name:en      Torrenting - Torrent posters
+// @name:pt-PT   Torrenting - Cartazes dos torrents
+// @name:pt-BR   Torrenting - Pôsteres dos torrents
+// @name:es      Torrenting - Carteles de los torrents
+// @name:fr      Torrenting - Affiches des torrents
+// @name:de      Torrenting - Poster der Torrents
+// @name:it      Torrenting - Locandine dei torrent
 // @namespace    blackspirits.github.io/
-// @version      2.4.2
-// @description  Adds one poster per torrent row on Torrenting.org and Torrenting.com listings, with cached, rate-limited same-origin requests and a fallback image.
+// @version      2.4.4
+// @description  Adds one poster to each torrent row on Torrenting.org and Torrenting.com, with a cache and few requests to the site.
+// @description:pt-PT Junta um cartaz a cada linha de torrents no Torrenting.org e no Torrenting.com, com cache e poucos pedidos ao site.
+// @description:pt-BR Adiciona um pôster a cada linha de torrents no Torrenting.org e no Torrenting.com, com cache e poucas solicitações ao site.
+// @description:es Añade un cartel a cada fila de torrents en Torrenting.org y Torrenting.com, con caché y pocas peticiones al sitio.
+// @description:fr Ajoute une affiche à chaque ligne de torrents sur Torrenting.org et Torrenting.com, avec un cache et peu de requêtes au site.
+// @description:de Zeigt auf Torrenting.org und Torrenting.com zu jeder Torrent-Zeile ein Poster, mit Zwischenspeicher und wenigen Anfragen.
+// @description:it Aggiunge una locandina a ogni riga di torrent su Torrenting.org e Torrenting.com, con cache e poche richieste al sito.
+// @description:ja Torrenting.org と Torrenting.com の一覧の各行にポスターを表示します。キャッシュを使い、サイトへのリクエストを抑えます。
+// @description:ko Torrenting.org와 Torrenting.com 목록의 각 행에 포스터를 표시합니다. 캐시를 사용해 사이트 요청을 줄입니다.
+// @description:zh-CN 在 Torrenting.org 和 Torrenting.com 的每一行种子旁显示海报，使用缓存并减少对网站的请求。
+// @description:zh-TW 在 Torrenting.org 和 Torrenting.com 的每一列種子旁顯示海報，使用快取並減少對網站的請求。
+// @description:ru Показывает постер в каждой строке торрентов на Torrenting.org и Torrenting.com, с кэшем и малым числом запросов к сайту.
+// @description:uk Показує постер у кожному рядку торентів на Torrenting.org і Torrenting.com, з кешем і малою кількістю запитів до сайту.
 // @author       BlackSpirits
 // @license      MIT
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=torrenting.org
@@ -45,9 +64,12 @@
   );
 
   // id -> Promise<string|null>. A resolved null means "page loaded, no poster" and stays cached.
-  // Network/HTTP failures are evicted so a later run can retry.
+  // Network/HTTP failures are evicted and retried a few times, with a growing pause.
   const posterRequests = new Map();
-  const pendingRows = new WeakSet();
+  const pendingRows = new WeakMap(); // row -> ID being loaded
+  const failures = new Map(); // ID -> { count, next }
+  const MAX_ATTEMPTS = 3;
+  const RETRY_DELAY = 15000;
 
   // Small FIFO limiter: a listing has ~35 rows; firing them all at once is unnecessary load on the tracker.
   let activeRequests = 0;
@@ -77,17 +99,23 @@
       const path = url.pathname;
       let id = null;
       let primary;
-      if (/\/(?:details|torrent)\.php$/i.test(path)) {
+      let address;
+      if (/^\/(?:details|torrent)\.php$/i.test(path)) {
         id = url.searchParams.get('id');
         primary = !url.hash && [...url.searchParams.keys()].every(key => key === 'id');
+        address = `${url.origin}${path}?id=${id}`;
       } else {
-        const match = path.match(/^\/t\/(\d+)(?:[-/].*)?$/i);
+        // Only /t/123 or /t/123-name. Paths such as /t/123/bookmark are actions: skipped.
+        const match = path.match(/^\/t\/(\d+)(-[^/]*)?\/?$/i);
         id = match && match[1];
         primary = !url.hash && !url.search;
+        address = match ? `${url.origin}/t/${match[1]}${match[2] || ''}` : null;
       }
-      if (!id || !/^\d+$/.test(id)) return null;
+      if (!id || !/^\d+$/.test(id) || !address) return null;
       // "primary" = the plain details link (title), not ?bookmark / ?page=0#startcomments helpers.
-      return { id, url: url.href, primary };
+      // The request goes to the plain details page, rebuilt from the ID, never to the link as
+      // written: a helper link with ?bookmark, ?thanks… could perform an action.
+      return { id, url: address, primary };
     } catch {
       return null;
     }
@@ -97,6 +125,8 @@
     if (!src || /^(?:data:|blob:|javascript:)/i.test(src.trim())) return null;
     try {
       const url = new URL(src.trim(), pageUrl);
+      // A torrent's page is not an image, and loading it could perform an action.
+      if (/(?:^|\.)torrenting\.(?:com|org)$/i.test(url.hostname) && /^\/(?:t\/|(?:details|torrent)\.php)/i.test(url.pathname)) return null;
       return ['http:', 'https:'].includes(url.protocol) ? url.href : null;
     } catch {
       return null;
@@ -117,6 +147,7 @@
 
   function fetchPoster(details) {
     if (posterRequests.has(details.id)) return posterRequests.get(details.id);
+    if (!mayRetry(details.id)) return Promise.resolve({ src: null, retry: true });
     const outcome = limited(async () => {
       try {
         const response = await fetch(details.url, { credentials: 'same-origin' });
@@ -128,33 +159,59 @@
         return { src: null, retry: true };
       }
     });
-    const promise = outcome.then(result => {
-      if (result.retry && posterRequests.get(details.id) === promise) posterRequests.delete(details.id);
-      return result.src;
+    const promise = outcome.then(({ src, retry }) => {
+      if (retry) {
+        posterRequests.delete(details.id);
+        const count = (failures.get(details.id)?.count || 0) + 1;
+        failures.set(details.id, { count, next: Date.now() + RETRY_DELAY * count });
+        if (count < MAX_ATTEMPTS) setTimeout(run, RETRY_DELAY * count + 50);
+      } else {
+        failures.delete(details.id);
+      }
+      return { src, retry };
     });
     posterRequests.set(details.id, promise);
     return promise;
   }
 
+  function mayRetry(id) {
+    const failure = failures.get(id);
+    return !failure || (failure.count < MAX_ATTEMPTS && Date.now() >= failure.next);
+  }
+
   // One entry per row; prefer the plain title link over helper links that share the same ID.
   function collectRows() {
+    // On a torrent's own page, links to that same torrent are its action links: skip them.
+    const currentId = parseDetailsLink(location.href)?.id;
     const rows = new Map();
     document.querySelectorAll(LINK_SELECTOR).forEach(link => {
       const details = parseDetailsLink(link.getAttribute('href'));
-      if (!details) return;
+      if (!details || details.id === currentId) return;
       const row = link.closest(ROW_SELECTOR);
       if (!row) return;
       const current = rows.get(row);
       if (!current || (details.primary && !current.details.primary)) rows.set(row, { link, details });
     });
+    // A row inside another one of the same torrent, such as a list of its actions, needs no poster.
+    for (const [row, { details }] of rows) {
+      let outer = row;
+      while ((outer = outer.parentElement?.closest(ROW_SELECTOR))) {
+        if (rows.get(outer)?.details.id === details.id) {
+          rows.delete(row);
+          break;
+        }
+      }
+    }
     return rows;
   }
 
+  // Only what belongs to the row itself, not to a row inside it.
+  const findOwn = (row, selector) => [...row.querySelectorAll(selector)].find(el => el.closest(ROW_SELECTOR) === row);
+
   function targetFor(row, link) {
-    if (row.tagName === 'TR') {
-      return row.querySelector('td.t_label') || link.closest('td') || row.querySelector('td');
-    }
-    return row.querySelector('.torrent-title, .torrent-name, .title') || link.parentElement;
+    if (link === row) return row;
+    if (row.tagName === 'TR') return findOwn(row, 'td.t_label') || link.closest('td, th');
+    return findOwn(row, '.torrent-title, .torrent-name, .title') || link.parentElement;
   }
 
   function insertAfterCategoryIcon(target, img) {
@@ -165,14 +222,31 @@
     else target.insertBefore(img, target.firstChild);
   }
 
-  async function insertPoster(row, details, target) {
-    if (pendingRows.has(row) || row.querySelector(POSTER_SELECTOR)) return;
-    pendingRows.add(row);
+  function needsPoster(row, id) {
+    const poster = findOwn(row, POSTER_SELECTOR);
+    return !poster || poster.dataset.torrentId !== id || ('failed' in poster.dataset && mayRetry(id));
+  }
+
+  async function showPoster(row, details) {
+    const { id } = details;
+    if (pendingRows.get(row) === id || !needsPoster(row, id)) return;
+    pendingRows.set(row, id);
     try {
-      const src = await fetchPoster(details);
-      if (!row.isConnected || !target.isConnected || row.querySelector(POSTER_SELECTOR)) return;
+      const { src, retry } = await fetchPoster(details);
+      // The page may have changed meanwhile: the row can be gone or hold another torrent.
+      const current = collectRows().get(row);
+      if (!current) return;
+      if (current.details.id !== id) {
+        showPoster(row, current.details);
+        return;
+      }
+      const target = targetFor(row, current.link);
+      if (!target) return;
+      findOwn(row, POSTER_SELECTOR)?.remove();
       const img = document.createElement('img');
       img.className = POSTER_CLASS;
+      img.dataset.torrentId = id;
+      if (retry) img.dataset.failed = '';
       img.alt = '';
       img.loading = 'lazy';
       img.decoding = 'async';
@@ -181,15 +255,18 @@
       img.addEventListener('error', () => { img.src = EMPTY_IMAGE; }, { once: true });
       insertAfterCategoryIcon(target, img);
     } finally {
-      pendingRows.delete(row);
+      if (pendingRows.get(row) === id) pendingRows.delete(row);
     }
   }
 
   function run() {
-    collectRows().forEach(({ link, details }, row) => {
-      const target = targetFor(row, link);
-      if (target) insertPoster(row, details, target);
+    const rows = collectRows();
+    // A row that no longer needs a poster loses it, such as one of the torrent now open.
+    document.querySelectorAll(POSTER_SELECTOR).forEach(img => {
+      const row = img.closest(ROW_SELECTOR);
+      if (row && !rows.has(row)) img.remove();
     });
+    rows.forEach(({ details }, row) => showPoster(row, details));
   }
 
   function start() {
@@ -221,7 +298,7 @@
       timer = setTimeout(run, 250);
     };
     const observer = new MutationObserver(schedule);
-    observer.observe(document.body, { childList: true, subtree: true });
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['href'] });
     window.addEventListener('popstate', schedule);
     window.addEventListener('pageshow', schedule);
     run();
