@@ -67,6 +67,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## IMDb — Catppuccin Mocha Theme
 
+### v3.0.1
+- Rewritten on IMDb's own colour variables instead of its generated class names: 458 style rules become about 220, new and redesigned pages are covered, and a site update breaks less
+- Every page now follows one set of colour roles, listed at the top of the file so they are easy to change
+- Better contrast for secondary and hint text, placeholders, chips, buttons under the pointer and the Metacritic score
+- Keyboard focus is visible in the search box and on its buttons
+- Contribution pages (`contribute.imdb.com`) restyled: forms, tables, alerts by severity, rejected items and pagination
+- Covers IMDb Scout Mod's dark reference view
+- No longer hides rows that have other content next to an IMDbPro upsell
+- Respects the system's high-contrast mode on the contribution pages
+
+### v2.9
+- Search box restyled; the note on AI review summaries and the "Track" button are readable again
+
 ### v2.8
 - Minor palette refinements and selector updates
 

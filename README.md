@@ -124,22 +124,22 @@ The Netflix downloader, for other services: one script per service, all built fr
 Full dark theme for IMDb built on the **Catppuccin Mocha** palette.
 
 **Features**
-- Catppuccin Mocha palette applied across all IMDb pages
-- Transparent **hero rating bar** with unified hover and border-radius
-- Styled header flyouts (User / Language) and **autosuggest dropdown**
-- **Awards** highlights and consistent subnav spacing
-- Unified link styling for "Cast & crew", "Company credits", "All topics" — peach with lavender hover
-- **Full Credits**: single container with soft dividers; actor names in mauve, character names in peach
-- **Filmography accordions**: transparent headers with a single bottom divider
-- Icon and ribbon contrast fixed for dark backgrounds
+- Catppuccin Mocha palette applied across IMDb through the site's own colour variables, so new pages are covered too
+- Colour roles (links, labels, buttons, icons, dividers) in one place at the top of the file, easy to change
+- Header menus, search box and **autosuggest dropdown** styled as one
+- **Awards**, ratings histogram, watchlist ribbons, Metacritic scores and parents guide labels readable on dark
+- **Full credits** and **filmography** with quiet dividers, peach names and calm secondary text
+- Contribution pages (`contribute.imdb.com`) and IMDb Scout Mod included
+- Text contrast checked on more than 20 kinds of page
 
 **Support**  
 Bug reports and feature requests → [GitHub Issues](https://github.com/BlackSpirits/UserScripts-UserStyles/issues)
 
 <details>
-  <summary><b>Changelog (latest: v2.8)</b></summary>
+  <summary><b>Changelog (latest: v3.0.1)</b></summary>
   <br>
   <ul>
+    <li><b>v3.0.1</b> — Rewritten on IMDb's own colour variables; covers new pages; better contrast.</li>
     <li><b>v2.8</b> — Minor palette refinements and selector updates.</li>
     <li><b>v2.7</b> — Completed dark-mode coverage for Contribution & Help pages; improved metadata contrast.</li>
     <li><b>v2.6</b> — Refined Full Credits layout; improved Filmography accordions.</li>
